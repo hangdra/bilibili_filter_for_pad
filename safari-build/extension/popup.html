@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B站过滤器</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup" id="popup">
+    <header class="hero">
+      <div class="brand">
+        <img class="brand-icon" src="icons/icon48.png" alt="" width="38" height="38">
+        <div class="brand-copy">
+          <h1>B站过滤器</h1>
+          <p>只留下你想看的视频</p>
+        </div>
+      </div>
+      <button class="settings-button" id="openOptions" type="button" title="打开过滤设置">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6h.08A1.7 1.7 0 0 0 10 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.08A1.7 1.7 0 0 0 20.96 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/>
+        </svg>
+        <span>过滤设置</span>
+      </button>
+    </header>
+
+    <div class="switch-grid">
+      <section class="switch-card" id="videoSwitchCard" aria-labelledby="switch-title">
+        <div class="switch-head">
+          <div>
+            <p class="eyebrow" id="switch-title">视频位过滤开关</p>
+            <p class="status-line" aria-live="polite">
+              <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+              <span id="statusText">屏蔽中</span>
+            </p>
+        </div>
+        <span class="status-chip" id="statusChip">生效中</span>
+      </div>
+
+      <div class="switch-row">
+        <span class="side-label" id="labelOff">原版</span>
+        <label class="master-switch">
+          <input type="checkbox" id="enabledToggle" role="switch" aria-label="视频位过滤开关：开为屏蔽，关为原版" aria-describedby="switchHint">
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        </label>
+        <span class="side-label" id="labelOn">屏蔽</span>
+      </div>
+
+      <p class="switch-hint" id="switchHint">符合规则的视频会被自动隐藏</p>
+    </section>
+
+    <section class="switch-card comment-card" id="commentSwitchCard" aria-labelledby="commentSwitchTitle">
+      <div class="switch-head">
+        <div>
+          <p class="eyebrow" id="commentSwitchTitle">评论屏蔽</p>
+          <p class="status-line" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="commentStatusText">屏蔽中</span>
+          </p>
+        </div>
+        <span class="status-chip" id="commentStatusChip">生效中</span>
+      </div>
+
+      <div class="switch-row">
+        <span class="side-label" id="commentLabelOff">原版</span>
+        <label class="master-switch">
+          <input type="checkbox" id="commentEnabledToggle" role="switch" aria-label="评论屏蔽开关：开为屏蔽，关为原样" aria-describedby="commentSwitchHint">
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        </label>
+        <span class="side-label" id="commentLabelOn">屏蔽</span>
+      </div>
+
+      <p class="switch-hint" id="commentSwitchHint">主回复命中关键词或表情时隐藏</p>
+    </section>
+    </div>
+
+    <section class="rules-card" aria-labelledby="rulesTitle">
+      <div class="section-head">
+        <h2 id="rulesTitle">已配置规则</h2>
+        <span class="rule-count" id="ruleCount">0 条</span>
+      </div>
+      <ul class="rule-list" id="ruleList"></ul>
+      <div class="empty-rules" id="emptyRules" hidden>
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16M7 12h10M10 18h4"/>
+          </svg>
+        </span>
+        <div>
+          <p>还没有设置过滤规则</p>
+          <span>去过滤设置里添加组合屏蔽、播放量阈值、类型或评论屏蔽</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="error-message" id="errorMessage" role="alert" hidden></p>
+    <p class="footer-note">数据仅保存在本机浏览器 <span aria-hidden="true">·</span> v1.4.6</p>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

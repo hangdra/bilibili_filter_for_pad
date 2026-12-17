@@ -1,0 +1,8 @@
+/* Applied only to elements marked by content.js. */
+[data-bili-filter-hidden] {
+  display: none !important;
+}
+
+[data-bili-filter-comment-hidden] {
+  display: none !important;
+}

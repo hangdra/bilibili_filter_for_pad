@@ -1,0 +1,13 @@
+# macOS 系统文件
+.DS_Store
+
+# 本地构建产物（Xcode DerivedData、编译缓存等）
+build/
+
+# Xcode 本机用户数据
+*.xcuserstate
+xcuserdata/
+
+# .idea 目录中的本机独有文件由 .idea/.gitignore 忽略，
+# 其余可共享的 IDE 配置保留在版本库中。
+.idea/

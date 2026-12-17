@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B站过滤器 · 过滤设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="icons/icon48.png" alt="" width="52" height="52">
+        <div class="brand-copy">
+          <span class="kicker">BILIBILI FILTER</span>
+          <h1>过滤设置</h1>
+          <p>按历史热度阈值、播放量和类型，决定哪些视频不出现在你的 B 站里；评论屏蔽独立生效。</p>
+        </div>
+      </div>
+
+      <div class="status-card is-on" id="masterStatus">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div class="status-copy">
+          <span class="status-label">过滤开关</span>
+          <strong id="masterStatusText">屏蔽中</strong>
+        </div>
+        <span class="status-note">在工具栏弹窗中切换</span>
+      </div>
+    </header>
+
+    <section class="stats-strip" aria-labelledby="statsTitle">
+      <div class="stats-heading">
+        <span class="stats-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>
+          </svg>
+        </span>
+        <div>
+          <h2 id="statsTitle">屏蔽记录</h2>
+          <p>每隐藏一张卡片记 1 次，实时更新</p>
+        </div>
+      </div>
+      <div class="stat-grid" aria-live="polite">
+        <article class="stat-card">
+          <span class="stat-label">总屏蔽次数</span>
+          <strong id="totalBlocked">0</strong>
+          <span class="stat-sub">开始使用以来的累计值</span>
+        </article>
+        <article class="stat-card stat-card--today">
+          <span class="stat-label">今天屏蔽次数</span>
+          <strong id="todayBlocked">0</strong>
+          <span class="stat-sub">今天隐藏的视频卡片（div）数</span>
+        </article>
+        <article class="stat-card stat-card--week">
+          <span class="stat-label">近 7 天屏蔽次数</span>
+          <strong id="recentBlocked">0</strong>
+          <span class="stat-sub">包含今天的最近 7 个自然日</span>
+        </article>
+      </div>
+      <div class="stats-breakdown" aria-label="屏蔽原因构成">
+        <span class="breakdown-label">屏蔽构成</span>
+        <span class="reason-chip reason-chip--combo">组合屏蔽 <strong id="reasonCombo">0</strong></span>
+        <span class="reason-chip reason-chip--type">类型屏蔽 <strong id="reasonType">0</strong></span>
+        <span class="reason-chip reason-chip--views">播放量屏蔽 <strong id="reasonViews">0</strong></span>
+        <span class="reason-chip reason-chip--other" id="reasonOtherChip" hidden>未分类 <strong id="reasonOther">0</strong></span>
+      </div>
+      <div class="stats-tag-detail" id="statsTagDetail" hidden>
+        <span class="breakdown-label" id="statsTagLabel">类型明细</span>
+        <span class="tag-detail-list" id="statsTagList"></span>
+      </div>
+    </section>
+
+    <div class="comment-block-strip" aria-label="评论屏蔽记录">
+      <span class="comment-block-label">评论屏蔽总数</span>
+      <strong id="totalCommentBlocked">0</strong>
+      <span class="comment-block-sub">开始使用以来被隐藏的评论和回复累计值</span>
+    </div>
+
+    <div class="off-banner" id="offBanner" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 8v5M12 16h.01"/>
+      </svg>
+      <p><strong>当前视频过滤为原版模式。</strong>视频规则仍会保存，在弹窗中打开视频“屏蔽”后才会生效；评论屏蔽有独立开关，不受影响。</p>
+    </div>
+
+    <main class="panels">
+      <section class="panel playback-panel" id="playbackPanel" aria-labelledby="playbackTitle">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span class="panel-icon panel-icon--pink" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="4"/>
+                <path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="playbackTitle">播放量过滤</h2>
+              <p>隐藏播放量低于阈值的视频</p>
+            </div>
+          </div>
+
+          <label class="rule-toggle">
+            <span class="rule-toggle-text" id="minViewsEnabledText">已启用</span>
+            <input type="checkbox" id="minViewsEnabled" role="switch" aria-label="启用播放量过滤">
+            <span class="rule-track" aria-hidden="true"><span class="rule-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="playback-body">
+          <div class="threshold-field">
+            <label class="field-label" for="minViewsInput">播放量少于</label>
+            <div class="input-wrap">
+              <input id="minViewsInput" type="number" min="1" max="1000000000" step="1" inputmode="numeric" autocomplete="off" placeholder="1000" aria-describedby="thresholdError">
+              <span class="input-suffix" aria-hidden="true">播放</span>
+            </div>
+          </div>
+
+          <div class="preview-block">
+            <span class="preview-label">隐藏范围</span>
+            <strong id="thresholdPreview">低于 1,000 播放的视频</strong>
+            <span class="preview-sub">页面上的 1.2万、3亿 会自动换算后比较</span>
+          </div>
+
+          <div class="preset-block">
+            <span class="preview-label">快捷设置</span>
+            <div class="preset-buttons" id="presetButtons" role="group" aria-label="快捷播放量阈值">
+              <button type="button" data-value="1000">1千</button>
+              <button type="button" data-value="5000">5千</button>
+              <button type="button" data-value="10000">1万</button>
+              <button type="button" data-value="50000">5万</button>
+              <button type="button" data-value="100000">10万</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="field-error" id="thresholdError" role="alert" hidden></p>
+        <p class="or-note">类型屏蔽、播放量过滤和组合屏蔽是独立的“或”关系：任意一条满足就会隐藏，互不压制。</p>
+        <div class="panel-footnote">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 8h.01"/>
+          </svg>
+          <span>只对右下角为时长（如 03:42）且能读到播放量的视频生效。</span>
+        </div>
+      </section>
+
+      <section class="panel combo-panel" id="comboPanel" aria-labelledby="comboTitle">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span class="panel-icon panel-icon--orange" aria-hidden="true">
+              <svg viewBox="0 0 25 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13.2 2.8c.4 3.1-1.8 4.7-3.3 6.4-1.3 1.5-2.1 3-2.1 5 0 3 2.3 5.4 5.2 5.4s5.2-2.3 5.2-5.3c0-1.6-.6-3-1.6-4.5-.4 1.4-1.1 2.2-2 2.7.4-3.2-.4-6.4-1.4-9.7Z"/>
+                <path d="M10.4 20.8c-2.3-.5-4-2.3-4.5-4.5"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="comboTitle">组合屏蔽</h2>
+              <p>用历史样本校准热度阈值，样本足量后再筛选当前页面</p>
+            </div>
+          </div>
+
+          <label class="rule-toggle">
+            <span class="rule-toggle-text" id="comboEnabledText">已关闭</span>
+            <input type="checkbox" id="comboEnabled" role="switch" aria-label="启用组合屏蔽">
+            <span class="rule-track" aria-hidden="true"><span class="rule-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="combo-body">
+          <div class="combo-controls">
+            <div class="combo-slider-block">
+              <div class="combo-slider-head">
+                <label for="comboPercent">保留历史热度前</label>
+                <output for="comboPercent" id="comboPercentValue">20%</output>
+              </div>
+              <input id="comboPercent" class="combo-range" type="range" min="1" max="100" step="1" value="20" aria-label="历史热度保留百分比">
+              <div class="range-scale" aria-hidden="true">
+                <span>1%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+              </div>
+            </div>
+
+            <div class="combo-slider-block combo-slider-block--window">
+              <div class="combo-slider-head">
+                <label for="comboWindowDays">历史数据窗口</label>
+                <output for="comboWindowDays" id="comboWindowValue">30 天</output>
+              </div>
+              <input id="comboWindowDays" class="combo-range combo-range--blue" type="range" min="7" max="360" step="1" value="30" aria-label="历史数据窗口天数">
+              <div class="range-scale range-scale--ends" aria-hidden="true">
+                <span>7 天</span><span id="comboWindowMaxLabel">360 天</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-block combo-preview-block">
+            <span class="preview-label">过滤效果</span>
+            <strong id="comboPreview">样本不足，组合屏蔽暂不生效</strong>
+            <span class="preview-sub" id="comboPreviewSub">需要达到设置的样本门槛。</span>
+          </div>
+        </div>
+
+        <div class="sample-box" id="comboSampleBox">
+          <div class="sample-head">
+            <span>历史样本（近 <span id="comboSampleWindow">30</span> 天）</span>
+            <strong id="comboSampleCount">0 / 10,000</strong>
+          </div>
+          <div class="sample-threshold-row">
+            <label for="comboMinSamplesInput">启用门槛：历史样本达到</label>
+            <span class="sample-threshold-field">
+              <input id="comboMinSamplesInput" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" autocomplete="off" placeholder="10000" aria-describedby="comboMinSamplesHint comboMinSamplesError">
+              <span aria-hidden="true">条</span>
+            </span>
+            <span>后启用组合屏蔽</span>
+          </div>
+          <p class="sample-threshold-note" id="comboMinSamplesHint">必须是整数且不能小于 0；默认 10,000，填 0 表示只要有可用样本即可计算阈值。</p>
+          <p class="field-error sample-threshold-error" id="comboMinSamplesError" role="alert" hidden></p>
+          <div class="sample-progress" id="comboSampleProgress" role="progressbar" aria-label="历史样本数量" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="0">
+            <span class="sample-progress-fill" id="comboSampleBar"></span>
+          </div>
+          <p class="sample-hint" id="comboSampleHint">无论组合屏蔽是否开启，浏览 B 站时都会自动记录带发布时间和播放量的视频；达到设置的启用门槛后才启用组合屏蔽。</p>
+          <div class="data-actions">
+            <button type="button" class="data-button" id="comboExport">导出 CSV</button>
+            <button type="button" class="data-button" id="comboImport">导入 CSV</button>
+            <button type="button" class="data-button data-button--danger" id="comboClear">清空历史数据</button>
+            <input type="file" id="comboImportFile" accept=".csv,text/csv" hidden>
+          </div>
+          <p class="data-hint">导出包含距发布天数、刷到时播放量、刷到视频时间、BV 号、类型、UP 主名称和北京时间导出时间；类型列记录卡片上的类型屏蔽标签（多个用 | 分隔），没有其他类型标签的视频记为「视频」；历史样本缺少刷到时间时统一记为导出时的时间，缺少 BV 号、类型或 UP 主名称时留空。导入会按 BV 号和刷到时间自动去重，再追加到现有历史样本；没有 BV 号的样本按整条内容去重，并按刷到时间归档；清空历史数据会删除全部样本并使组合屏蔽回到样本不足状态。</p>
+          <div class="retention-row">
+            <label class="field-label" for="retentionDaysInput">数据保留</label>
+            <div class="retention-input-wrap">
+              <input id="retentionDaysInput" type="number" min="7" max="3650" step="1" inputmode="numeric" autocomplete="off" placeholder="360" aria-describedby="retentionHint retentionError">
+              <span class="input-suffix" aria-hidden="true">天</span>
+            </div>
+            <button type="button" class="data-button" id="retentionSave">保存过期时间</button>
+            <span class="retention-hint" id="retentionHint">默认 360 天；每天后台自动清理一次过期数据。</span>
+          </div>
+          <p class="field-error" id="retentionError" role="alert" hidden></p>
+        </div>
+
+        <div class="daily-browse" id="comboDailyBrowse">
+          <div class="daily-browse-head">
+            <div>
+              <span class="preview-label">最近 5 天每天浏览的视频</span>
+              <strong>只显示有数据的日期</strong>
+            </div>
+            <span class="daily-browse-total" id="comboDailyBrowseTotal"></span>
+          </div>
+          <div class="daily-browse-list" id="comboDailyBrowseList" aria-label="最近 5 天每天浏览的视频数量"></div>
+          <p class="daily-browse-empty" id="comboDailyBrowseEmpty" hidden>最近 5 天暂无浏览视频记录，浏览 B 站后会自动出现。</p>
+          <p class="daily-browse-hint">按历史样本的本地自然日统计，每个视频卡片记 1 次；同一天内同一视频再次出现会再次计数。</p>
+        </div>
+
+        <div class="formula-block">
+          <div class="formula-editor-head">
+            <div>
+              <span class="preview-label">热度公式（可编辑）</span>
+              <strong>当前公式决定历史阈值和参考播放量</strong>
+            </div>
+            <div class="formula-actions">
+              <button type="button" class="text-button" id="comboFormulaReset">恢复默认</button>
+              <button type="button" class="formula-save" id="comboFormulaSave">验证并确认</button>
+            </div>
+          </div>
+          <textarea id="comboFormulaInput" class="formula-input" rows="2" maxlength="300" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="views / (hours + 8) ^ 0.65" aria-describedby="comboFormulaHelp comboFormulaError">views / (hours + 8) ^ 0.65</textarea>
+          <p class="field-error formula-error" id="comboFormulaError" role="alert" hidden></p>
+
+          <div class="formula-guide" id="comboFormulaHelp">
+            <p><strong>变量：</strong><code>views</code>（播放量）、<code>hours</code>（已发布小时）、<code>days</code>（已发布天数 = hours ÷ 24）；也支持中文别名 <code>播放量</code>、<code>小时</code>、<code>天数</code>。</p>
+            <p><strong>运算：</strong>支持 <code>+ - * / ^</code> 和括号；函数：<code>log</code>、<code>log10</code>、<code>log2</code>、<code>sqrt</code>、<code>abs</code>、<code>pow</code>、<code>exp</code>、<code>min</code>、<code>max</code>、<code>round</code>、<code>floor</code>、<code>ceil</code>。</p>
+            <p><strong>验证规则：</strong>只能使用上面的变量和函数；确认时会用多组播放量 / 发布时间试算，结果必须是有限的非负数，并且随 <code>views</code> 增大而不下降；不满足会提示原因并拒绝保存。</p>
+            <p><strong>示例：</strong><code>views / (hours + 8) ^ 0.65</code>；<code>views / (days + 0.33) ^ 0.7</code>；<code>log(views + 1) / (hours + 8) ^ 0.1</code></p>
+          </div>
+          <p class="formula-threshold-note">每条历史样本按当前公式算热度；取所选窗口内前 X% 的边界作为全局阈值。确认公式后会立即重新计算阈值和参考播放量。</p>
+        </div>
+
+        <div class="reference-block" id="comboReferenceBlock">
+          <div class="reference-head">
+            <div>
+              <span class="preview-label">参考播放量</span>
+              <strong>发布到这些天数时，至少需要达到的播放量</strong>
+            </div>
+            <span class="reference-note" id="comboReferenceNote">达到启用门槛后显示</span>
+          </div>
+          <div class="reference-grid" id="comboReferenceGrid"></div>
+        </div>
+
+        <div class="panel-footnote">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 8h.01"/>
+          </svg>
+          <span>历史样本未达到设置的启用门槛时组合屏蔽暂不生效；各规则为或关系，任意一条满足就会隐藏。100% 只表示组合屏蔽自身不隐藏，类型屏蔽和播放量过滤仍独立生效。</span>
+        </div>
+      </section>
+
+      <section class="panel tags-panel" aria-labelledby="tagsTitle">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span class="panel-icon panel-icon--blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/>
+                <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="tagsTitle">类型屏蔽</h2>
+              <p>自动学习卡片右下角和左上角的类型，把不想看的拖进屏蔽栏。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tag-columns">
+          <div class="tag-column">
+            <div class="column-head">
+              <div>
+                <h3>类型库 <span class="count-pill" id="learnedCount">0</span></h3>
+                <p>含内置「视频」类型，按卡片统计次数与占比</p>
+              </div>
+              <button class="text-button" id="clearLearned" type="button">清空记录</button>
+            </div>
+
+            <label class="search-box" id="searchBox">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m20 20-3.2-3.2"/>
+              </svg>
+              <input id="learnedSearch" type="search" placeholder="搜索已学习的类型" maxlength="30" autocomplete="off" aria-label="搜索已学习的类型">
+            </label>
+
+            <div class="learned-pool" id="learnedPool"></div>
+
+            <p class="empty-hint" id="learnedEmpty" hidden>浏览 B 站后，卡片上的其他类型会自动记录在这里。</p>
+
+            <p class="no-results" id="learnedNoResults" hidden></p>
+          </div>
+
+          <div class="tag-column tag-column--drop">
+            <div class="column-head">
+              <div>
+                <h3>屏蔽栏 <span class="count-pill count-pill--pink" id="blockedCount">0</span></h3>
+                <p>匹配到的视频卡片会被隐藏</p>
+              </div>
+            </div>
+
+            <div class="dropzone" id="dropZone" aria-label="类型屏蔽栏，将左侧类型拖到这里即可添加">
+              <div class="drop-hint" id="dropHint">
+                <span class="drop-hint-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>
+                  </svg>
+                </span>
+                <strong>把左侧类型拖到这里</strong>
+                <span>松开后自动加入屏蔽</span>
+              </div>
+              <div class="blocked-list" id="blockedList"></div>
+              <p class="drop-tail" id="dropTail" hidden>拖入更多类型，或点击 × 取消屏蔽</p>
+            </div>
+
+            <form class="add-form" id="addTagForm" novalidate>
+              <input id="customTagInput" type="text" maxlength="30" placeholder="或手动输入类型名称，如 直播" autocomplete="off" aria-label="手动输入要屏蔽的类型">
+              <button type="submit">添加</button>
+            </form>
+            <p class="field-error" id="tagError" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="panel-footnote">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 8h.01"/>
+          </svg>
+          <span>按完整类型名称匹配，忽略大小写和首尾空格；时长（如 03:42）不会进入类型库，只显示小火箭图标的广告位会记为「广告」。左上角为「直播」的卡片，相关类型统一记为「直播|xxx」（如 直播|主机游戏）；点击这类类型的 + 后，右侧会合并为一个「直播」标签，悬停可展开「全部直播类型」开关和已添加直播类型的勾选框。手动在下方输入框输入「直播」也会加入该标签，并默认打开「全部直播类型」；单独添加「直播|xxx」时该开关默认关闭。「视频」是内置统计类型，不可屏蔽；占比 = 该类型出现次数 ÷ 全部类型出现次数。</span>
+        </div>
+      </section>
+
+      <section class="panel comment-panel" id="commentPanel" aria-labelledby="commentTitle">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span class="panel-icon panel-icon--green" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 11.5a8 8 0 0 1-8 8H7l-4 2 1.3-4.2A8 8 0 1 1 20 11.5Z"/>
+                <path d="M8 10.5h8M8 14h5"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="commentTitle">评论屏蔽</h2>
+              <p>按关键词或表情隐藏视频下方的回复，只维护屏蔽栏</p>
+            </div>
+          </div>
+
+          <label class="rule-toggle">
+            <span class="rule-toggle-text" id="commentEnabledText">已启用</span>
+            <input type="checkbox" id="commentEnabled" role="switch" aria-label="屏蔽主回复">
+            <span class="rule-track" aria-hidden="true"><span class="rule-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="comment-body">
+          <div class="comment-switch-row">
+            <div class="comment-switch-copy">
+              <strong>次级屏蔽</strong>
+              <span>开启后，楼层中回复主回复的回复命中关键词或表情时也会被隐藏</span>
+            </div>
+            <label class="rule-toggle">
+              <span class="rule-toggle-text" id="commentSubEnabledText">已关闭</span>
+              <input type="checkbox" id="commentSubEnabled" role="switch" aria-label="开启次级屏蔽">
+              <span class="rule-track" aria-hidden="true"><span class="rule-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="comment-block-head">
+            <div>
+              <h3>屏蔽栏 <span class="count-pill count-pill--pink" id="commentKeywordCount">0</span></h3>
+              <p>主回复命中时隐藏整个楼层；次级回复命中时只隐藏该回复。与弹窗中的评论屏蔽开关共用同一个主回复开关。</p>
+            </div>
+            <button type="button" class="text-button" id="clearCommentKeywords">清空</button>
+          </div>
+
+          <div class="comment-list" id="commentKeywordList"></div>
+
+          <form class="add-form" id="addCommentKeywordForm" novalidate>
+            <input id="commentKeywordInput" type="text" maxlength="100" placeholder="输入关键词或表情代码，如 [doge_金箍]" autocomplete="off" aria-label="输入要屏蔽的评论关键词或表情">
+            <button type="submit">添加</button>
+          </form>
+          <p class="field-error" id="commentKeywordError" role="alert" hidden></p>
+        </div>
+
+        <div class="panel-footnote">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 8h.01"/>
+          </svg>
+          <span>按包含关系匹配，忽略大小写和全半角差异；表情填写原始代码，例如 [doge_金箍]（选中评论内容复制即可得到）。关闭主回复开关后，主回复和次级回复都不会被屏蔽；主回复命中时，该楼层下的回复会随楼层一起隐藏。</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">设置、类型记录与屏蔽计数只保存在当前浏览器 <span aria-hidden="true">·</span> 不会上传任何数据</footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
