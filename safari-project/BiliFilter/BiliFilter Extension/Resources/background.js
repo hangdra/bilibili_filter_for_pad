@@ -206,13 +206,10 @@ function isBilibiliTab(sender) {
 
 function isExtensionPage(sender) {
   try {
-    if (!sender || sender.id !== chrome.runtime.id || typeof sender.url !== 'string') return false;
-    // Safari uses safari-web-extension://<id>/ for extension pages, while
-    // Chromium uses chrome-extension://<id>/. Compare against the URL that this
-    // runtime reports instead of hard-coding a scheme.
-    const senderUrl = new URL(sender.url);
-    const extensionUrl = new URL(chrome.runtime.getURL(''));
-    return senderUrl.protocol === extensionUrl.protocol && senderUrl.host === extensionUrl.host;
+    return Boolean(sender)
+      && sender.id === chrome.runtime.id
+      && typeof sender.url === 'string'
+      && sender.url.startsWith('chrome-extension://' + chrome.runtime.id + '/');
   } catch (error) {
     return false;
   }
@@ -533,14 +530,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
-async function ensureDailyCleanupAlarm() {
-  if (!chrome.alarms || typeof chrome.alarms.create !== 'function' ||
-      typeof chrome.alarms.get !== 'function') return;
+function ensureDailyCleanupAlarm() {
+  if (!chrome.alarms || typeof chrome.alarms.create !== 'function') return;
   try {
-    const alarm = await chrome.alarms.get(DAILY_CLEANUP_ALARM);
-    if (!alarm) {
-      await chrome.alarms.create(DAILY_CLEANUP_ALARM, { periodInMinutes: DAILY_CLEANUP_MINUTES });
-    }
+    chrome.alarms.get(DAILY_CLEANUP_ALARM, (alarm) => {
+      if (chrome.runtime.lastError) return;
+      if (!alarm) {
+        chrome.alarms.create(DAILY_CLEANUP_ALARM, { periodInMinutes: DAILY_CLEANUP_MINUTES });
+      }
+    });
   } catch (error) {
     // Alarms are unavailable on some test/embedded runtimes; cleanup still
     // runs on startup/install and whenever the retention setting changes.

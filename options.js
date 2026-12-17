@@ -823,53 +823,18 @@
         showToast('暂无可导出的历史样本', 'info');
         return;
       }
-      const fileName = 'bili-filter-history-'
-        + exported.exportTime.replace(/[^0-9]/g, '') + '.csv';
-      const csvFile = window.File
-        ? new File(['\ufeff' + exported.csv], fileName, { type: 'text/csv' })
-        : null;
-
-      // iOS Safari does not reliably save a Blob through <a download>. Prefer
-      // the share sheet there so the CSV can be stored in the Files app.
-      const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent || '')
-        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      let canShareFile = false;
-      if (isAppleMobile && csvFile
-          && typeof navigator.share === 'function'
-          && typeof navigator.canShare === 'function') {
-        try {
-          canShareFile = navigator.canShare({ files: [csvFile] });
-        } catch (error) {
-          canShareFile = false;
-        }
-      }
-      if (canShareFile) {
-        try {
-          await navigator.share({ files: [csvFile], title: fileName });
-          showToast('已导出 ' + SF.formatNumber(exported.count) + ' 条样本');
-          return;
-        } catch (error) {
-          if (error && error.name === 'AbortError') {
-            showToast('已取消导出', 'info');
-            return;
-          }
-          // Fall through to the regular download path.
-        }
-      }
-
       const blob = new Blob(['\ufeff' + exported.csv], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = fileName;
+      link.download = 'bili-filter-history-' + exported.exportTime.replace(/[^0-9]/g, '') + '.csv';
       document.body.append(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('已导出 ' + SF.formatNumber(exported.count) + ' 条样本');
     } catch (error) {
-      console.error('导出历史样本失败', error);
-      showToast('导出失败：' + (error && error.message ? error.message : '请重试'), 'error');
+      showToast('导出失败，请重试', 'error');
     }
   }
 

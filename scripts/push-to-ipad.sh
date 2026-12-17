@@ -61,34 +61,54 @@ except (OSError, ValueError) as error:
     sys.exit(1)
 
 candidates = []
-for device in data.get("result", {}).get("devices", []):
+unpaired = []
+for device in (data.get("result") or {}).get("devices") or []:
     properties = device.get("properties") or {}
     connection = properties.get("connection") or device.get("connectionProperties") or {}
     hardware = properties.get("hardware") or device.get("hardwareProperties") or {}
     state = properties.get("state") or device.get("deviceProperties") or {}
-    if connection.get("state") != "connected":
-        continue
     family = hardware.get("productFamily") or hardware.get("deviceType") or ""
     if family != "iPad":
         continue
     udid = hardware.get("udid") or hardware.get("UDID") or device.get("identifier")
-    name = state.get("name") or device.get("deviceProperties", {}).get("name") or udid
-    if udid:
-        candidates.append((udid, name))
+    if not udid:
+        continue
+    name = (
+        state.get("name")
+        or (device.get("deviceProperties") or {}).get("name")
+        or udid
+    )
+    connected = connection.get("state") == "connected"
+    paired = connection.get("pairingState") == "paired"
+    if not connected and not paired:
+        unpaired.append((udid, name))
+        continue
+    # Prefer a device whose CoreDevice tunnel is already up.
+    candidates.append((0 if connected else 1, udid, name))
 
 if not candidates:
-    print(
-        "没有找到已连接的 iPad。请用数据线连接、解锁并信任这台 Mac。",
-        file=sys.stderr,
-    )
+    if unpaired:
+        print("检测到尚未与 CoreDevice 配对的 iPad：", file=sys.stderr)
+        for udid, name in unpaired:
+            print(f"  {name} ({udid})", file=sys.stderr)
+        print(
+            "请先运行：xcrun devicectl manage pair --device <UDID>",
+            file=sys.stderr,
+        )
+    else:
+        print(
+            "没有找到已连接的 iPad。请用数据线连接、解锁并信任这台 Mac。",
+            file=sys.stderr,
+        )
     sys.exit(1)
 
+candidates.sort(key=lambda item: item[0])
 if len(candidates) > 1:
     print("检测到多台 iPad，默认使用第一台；可用 IPAD_UDID 或参数指定：", file=sys.stderr)
-    for udid, name in candidates:
+    for _, udid, name in candidates:
         print(f"  {name} ({udid})", file=sys.stderr)
 
-udid, name = candidates[0]
+udid, name = candidates[0][1], candidates[0][2]
 print(f"{udid}\t{name}")
 PY
 )" || exit 1

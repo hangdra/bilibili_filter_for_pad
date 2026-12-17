@@ -34,7 +34,7 @@ EXTENSION_ITEMS=(
   icons
 )
 
-for tool in python3 diff cmp; do
+for tool in python3 diff cmp xcrun; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "缺少命令：$tool" >&2
     exit 1
@@ -69,7 +69,7 @@ if [[ ! -d "$SOURCE_DIR/icons" ]]; then
   exit 1
 fi
 
-echo "[1/4] 从 $SOURCE_DIR 同步扩展文件"
+echo "[1/5] 从 $SOURCE_DIR 同步扩展文件"
 changed=()
 unchanged=0
 for item in "${EXTENSION_ITEMS[@]}"; do
@@ -102,7 +102,7 @@ if (( unchanged > 0 )); then
   echo "  未变化：$unchanged 项"
 fi
 
-echo "[2/4] 适配 Safari manifest.json"
+echo "[2/5] 适配 Safari manifest.json"
 python3 - "$ROOT/manifest.json" <<'PY'
 import json
 import sys
@@ -156,7 +156,7 @@ else:
     print("  manifest.json 无需适配")
 PY
 
-echo "[3/4] 检测 iPad Safari 扩展权限支持"
+echo "[3/5] 检测 iPad Safari 扩展权限支持"
 if ! python3 -u - "$ROOT/manifest.json" "${ALLOW_UNSUPPORTED_PERMISSIONS:-0}" <<'PY'
 import json
 import sys
@@ -328,5 +328,196 @@ then
   exit 1
 fi
 
-echo "[4/4] 构建并推送到 iPad"
-exec "$ROOT/scripts/push-to-ipad.sh" "$@"
+echo "[4/5] 检查 iPad 连接并完成必要配对"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+DEVICE_JSON="$TMP_DIR/devices.json"
+TARGET_DEVICE="${1:-${IPAD_UDID:-}}"
+
+print_connection_help() {
+  cat >&2 <<'MSG'
+请确认：
+  - iPad 已亮屏、解锁，并已点击“信任此电脑”
+  - 使用的数据线支持数据传输
+  - iPad 的 设置 → 隐私与安全性 → 开发者模式 已开启
+MSG
+}
+
+resolve_ipad() {
+  if ! xcrun devicectl list devices --json-output "$DEVICE_JSON" >/dev/null 2>&1; then
+    return 1
+  fi
+  python3 - "$DEVICE_JSON" "$TARGET_DEVICE" <<'PY'
+import json
+import sys
+
+device_json, target = sys.argv[1:3]
+try:
+    with open(device_json, encoding="utf-8") as handle:
+        data = json.load(handle)
+except (OSError, ValueError) as error:
+    print(f"无法解析设备列表：{error}", file=sys.stderr)
+    sys.exit(1)
+
+
+def device_info(device):
+    properties = device.get("properties") or {}
+    connection = (
+        properties.get("connection")
+        or device.get("connectionProperties")
+        or {}
+    )
+    hardware = (
+        properties.get("hardware")
+        or device.get("hardwareProperties")
+        or {}
+    )
+    state = (
+        properties.get("state")
+        or device.get("deviceProperties")
+        or {}
+    )
+    family = hardware.get("productFamily") or hardware.get("deviceType") or ""
+    udid = (
+        hardware.get("udid")
+        or hardware.get("UDID")
+        or device.get("identifier")
+        or ""
+    )
+    name = (
+        state.get("name")
+        or (device.get("deviceProperties") or {}).get("name")
+        or udid
+    )
+    return {
+        "family": family,
+        "udid": udid,
+        "identifier": device.get("identifier") or "",
+        "name": name,
+        "connection_state": connection.get("state") or "",
+        "pairing_state": connection.get("pairingState") or "",
+    }
+
+
+devices = [
+    device_info(device)
+    for device in ((data.get("result") or {}).get("devices") or [])
+]
+ipads = [device for device in devices if device["family"] == "iPad"]
+
+if target:
+    matches = [
+        device
+        for device in devices
+        if target in (
+            device["udid"],
+            device["identifier"],
+            device["name"],
+        )
+    ]
+    if not matches:
+        print(f"ABSENT\t{target}")
+        sys.exit(0)
+    chosen = matches[0]
+    if chosen["connection_state"] == "connected":
+        status = "CONNECTED"
+    elif chosen["pairing_state"] == "paired":
+        status = "PAIRED"
+    else:
+        status = "PAIR"
+else:
+    connected = [
+        device for device in ipads
+        if device["connection_state"] == "connected"
+    ]
+    paired = [
+        device for device in ipads
+        if device["connection_state"] != "connected"
+        and device["pairing_state"] == "paired"
+    ]
+    unpaired = [
+        device for device in ipads
+        if device["pairing_state"] != "paired"
+    ]
+    if connected:
+        chosen = connected[0]
+        status = "CONNECTED"
+    elif paired:
+        chosen = paired[0]
+        status = "PAIRED"
+    elif unpaired:
+        chosen = unpaired[0]
+        status = "PAIR"
+    else:
+        print("NONE\t\t")
+        sys.exit(0)
+
+print(f'{status}\t{chosen["udid"]}\t{chosen["name"]}')
+PY
+}
+
+if ! DECISION="$(resolve_ipad)"; then
+  echo "无法读取设备列表，请确认 Xcode 和 devicectl 可用。" >&2
+  exit 1
+fi
+IFS=$'\t' read -r STATUS DEVICE_UDID DEVICE_NAME <<< "$DECISION"
+
+case "$STATUS" in
+  CONNECTED)
+    echo "  使用已连接的 iPad：$DEVICE_NAME ($DEVICE_UDID)"
+    ;;
+  PAIRED)
+    echo "  iPad $DEVICE_NAME ($DEVICE_UDID) 已配对，当前未建立连接，将直接尝试构建。"
+    ;;
+  PAIR)
+    echo "  iPad $DEVICE_NAME ($DEVICE_UDID) 尚未与这台 Mac 完成开发配对，正在执行："
+    echo "    xcrun devicectl manage pair --device $DEVICE_UDID"
+    if ! xcrun devicectl --timeout 60 manage pair --device "$DEVICE_UDID"; then
+      echo "开发配对失败。" >&2
+      print_connection_help
+      exit 1
+    fi
+    PAIRED=0
+    for _ in {1..15}; do
+      sleep 1
+      if ! DECISION="$(resolve_ipad)"; then
+        echo "读取设备列表失败，请确认 Xcode 和 devicectl 可用。" >&2
+        exit 1
+      fi
+      IFS=$'\t' read -r STATUS DEVICE_UDID DEVICE_NAME <<< "$DECISION"
+      if [[ "$STATUS" == "CONNECTED" || "$STATUS" == "PAIRED" ]]; then
+        PAIRED=1
+        break
+      fi
+    done
+    if (( PAIRED == 0 )); then
+      echo "开发配对后，设备仍未进入可构建状态。" >&2
+      print_connection_help
+      exit 1
+    fi
+    if [[ "$STATUS" == "CONNECTED" ]]; then
+      echo "  已连接：$DEVICE_NAME ($DEVICE_UDID)"
+    else
+      echo "  已完成开发配对：$DEVICE_NAME ($DEVICE_UDID)"
+    fi
+    ;;
+  ABSENT)
+    echo "找不到指定设备：$DEVICE_UDID" >&2
+    echo "当前设备列表：" >&2
+    xcrun devicectl list devices >&2 || true
+    exit 1
+    ;;
+  NONE)
+    echo "没有找到 iPad。请先用数据线连接 iPad。" >&2
+    print_connection_help
+    exit 1
+    ;;
+  *)
+    echo "无法判断 iPad 连接状态：$DECISION" >&2
+    exit 1
+    ;;
+esac
+
+echo "[5/5] 构建并推送到 iPad"
+"$ROOT/scripts/push-to-ipad.sh" "$@"
